@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cheat Assist - Smart Floating Widget</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: transparent;
+            overflow: hidden;
+        }
+
+        .floating-widget {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10000;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .widget-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .widget-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #007AFF;
+        }
+
+        .widget-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .control-btn {
+            width: 25px;
+            height: 25px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: background 0.2s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .voice-section {
+            margin-bottom: 15px;
+        }
+
+        .voice-btn {
+            width: 100%;
+            background: #007AFF;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .voice-btn:hover {
+            background: #0056CC;
+            transform: translateY(-1px);
+        }
+
+        .voice-btn:active {
+            transform: translateY(0);
+        }
+
+        .voice-btn.recording {
+            background: #FF3B30;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .context-section {
+            margin-bottom: 15px;
+        }
+
+        .context-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #888;
+        }
+
+        .context-textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 12px;
+            resize: vertical;
+            backdrop-filter: blur(5px);
+        }
+
+        .context-textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .context-textarea:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .response-section {
+            margin-bottom: 15px;
+        }
+
+        .response-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #888;
+        }
+
+        .response-textarea {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 12px;
+            resize: vertical;
+            backdrop-filter: blur(5px);
+        }
+
+        .response-textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .response-textarea:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            min-height: 15px;
+        }
+
+        .status.success {
+            color: #34C759;
+        }
+
+        .status.error {
+            color: #FF3B30;
+        }
+
+        .status.info {
+            color: #007AFF;
+        }
+
+        .minimized {
+            height: 40px;
+            overflow: hidden;
+        }
+
+        .minimized .voice-section,
+        .minimized .context-section,
+        .minimized .response-section {
+            display: none;
+        }
+
+        .drag-handle {
+            cursor: move;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background 0.2s ease;
+        }
+
+        .drag-handle:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .drag-handle:active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-widget" id="widget">
+        <div class="widget-header">
+            <div class="drag-handle" id="drag-handle">
+                <div class="widget-title">🎤 Cheat Assist</div>
+            </div>
+            <div class="widget-controls">
+                <button class="control-btn" id="minimize-btn">−</button>
+                <button class="control-btn" id="close-btn">×</button>
+            </div>
+        </div>
+
+        <div class="voice-section">
+            <button id="voice-btn" class="voice-btn">🎤 Hold to Talk</button>
+        </div>
+
+        <div class="context-section">
+            <label for="context" class="context-label">📄 Context:</label>
+            <textarea id="context" class="context-textarea" placeholder="Screen content will appear here..."></textarea>
+        </div>
+
+        <div class="response-section">
+            <label for="response" class="response-label">🤖 AI Response:</label>
+            <textarea id="response" class="response-textarea" placeholder="AI response will appear here..."></textarea>
+        </div>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        const widget = document.getElementById('widget');
+        const voiceBtn = document.getElementById('voice-btn');
+        const context = document.getElementById('context');
+        const response = document.getElementById('response');
+        const status = document.getElementById('status');
+        const minimizeBtn = document.getElementById('minimize-btn');
+        const closeBtn = document.getElementById('close-btn');
+        const dragHandle = document.getElementById('drag-handle');
+
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isMinimized = false;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let lastMoveX = 0;
+        let lastMoveY = 0;
+        const DRAG_THRESHOLD = 5;
+
+        // Voice input setup
+        voiceBtn.addEventListener('mousedown', async () => {
+            if (isRecording) return;
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        sampleRate: 44100
+                    }
+                });
+
+                const mimeTypes = [
+                    'audio/webm;codecs=opus',
+                    'audio/webm',
+                    'audio/mp4',
+                    'audio/wav',
+                    'audio/ogg;codecs=opus',
+                    'audio/ogg'
+                ];
+
+                let mimeType = 'audio/webm';
+                for (const type of mimeTypes) {
+                    if (MediaRecorder.isTypeSupported(type)) {
+                        mimeType = type;
+                        break;
+                    }
+                }
+
+                mediaRecorder = new MediaRecorder(stream, { mimeType });
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: mimeType });
+                    
+                    if (audioBlob.size < 1000) {
+                        showStatus('Audio too short. Please speak for at least 1 second.', 'error');
+                        return;
+                    }
+
+                    showStatus('Transcribing...', 'info');
+                    
+                    try {
+                        const formData = new FormData();
+                        formData.append('audio', audioBlob);
+
+                        const transcribeResponse = await fetch('http://localhost:7070/v1/transcribe', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        if (!transcribeResponse.ok) {
+                            throw new Error(`HTTP error! status: ${transcribeResponse.status}`);
+                        }
+
+                        const transcript = await transcribeResponse.text();
+                        showStatus(`You said: "${transcript}"`, 'success');
+
+                        // Check for screen capture triggers
+                        const screenCaptureTriggers = [
+                            'explain what\'s on my screen',
+                            'explain this page',
+                            'explain this code',
+                            'what\'s on my screen',
+                            'analyze this page',
+                            'help me understand this'
+                        ];
+
+                        const shouldCapture = screenCaptureTriggers.some(trigger => 
+                            transcript.toLowerCase().includes(trigger.toLowerCase())
+                        );
+
+                        if (shouldCapture) {
+                            showStatus('📸 Auto-capturing screen...', 'info');
+                            await captureScreen();
+                        } else {
+                            // Ask AI with current context
+                            await askAI(transcript);
+                        }
+
+                    } catch (error) {
+                        console.error('Transcription error:', error);
+                        showStatus(`Error: ${error.message}`, 'error');
+                    }
+
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start(100);
+                isRecording = true;
+                voiceBtn.textContent = '🎤 Recording...';
+                voiceBtn.classList.add('recording');
+                showStatus('Listening...', 'info');
+
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                showStatus('Error: Could not access microphone.', 'error');
+            }
+        });
+
+        voiceBtn.addEventListener('mouseup', () => {
+            if (!isRecording || !mediaRecorder) return;
+            
+            isRecording = false;
+            mediaRecorder.stop();
+            voiceBtn.textContent = '🎤 Hold to Talk';
+            voiceBtn.classList.remove('recording');
+        });
+
+        voiceBtn.addEventListener('mouseleave', () => {
+            if (!isRecording || !mediaRecorder) return;
+            
+            isRecording = false;
+            mediaRecorder.stop();
+            voiceBtn.textContent = '🎤 Hold to Talk';
+            voiceBtn.classList.remove('recording');
+        });
+
+        // Screen capture
+        async function captureScreen() {
+            showStatus('Capturing screen...', 'info');
+            
+            try {
+                const response = await fetch('http://localhost:7070/v1/capture-screen', {
+                    method: 'POST'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                context.value = data.text;
+                showStatus(`Screen captured! Found ${data.text.length} characters.`, 'success');
+
+                // Auto-ask AI to explain
+                await askAI('Explain what\'s on my screen');
+
+            } catch (error) {
+                console.error('Screen capture error:', error);
+                showStatus(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function askAI(question) {
+            showStatus('Asking AI...', 'info');
+            
+            try {
+                const response = await fetch('http://localhost:7070/v1/answer/stream', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        question: question,
+                        context: context.value || document.body.innerText.substring(0, 2000)
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let aiResponse = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    aiResponse += chunk;
+                    document.getElementById('response').value = aiResponse;
+                }
+
+                showStatus('AI response complete!', 'success');
+
+            } catch (error) {
+                console.error('AI error:', error);
+                showStatus(`AI error: ${error.message}`, 'error');
+            }
+        }
+
+        function showStatus(message, type = 'info') {
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        // Widget controls
+        minimizeBtn.addEventListener('click', () => {
+            isMinimized = !isMinimized;
+            if (isMinimized) {
+                widget.classList.add('minimized');
+                minimizeBtn.textContent = '+';
+            } else {
+                widget.classList.remove('minimized');
+                minimizeBtn.textContent = '−';
+            }
+        });
+
+        closeBtn.addEventListener('click', () => {
+            widget.style.display = 'none';
+        });
+
+        // Dragging functionality
+        dragHandle.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            lastMoveX = e.clientX;
+            lastMoveY = e.clientY;
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+
+            const deltaX = e.clientX - lastMoveX;
+            const deltaY = e.clientY - lastMoveY;
+
+            if (Math.abs(deltaX) > DRAG_THRESHOLD || Math.abs(deltaY) > DRAG_THRESHOLD) {
+                const rect = widget.getBoundingClientRect();
+                const newX = rect.left + deltaX;
+                const newY = rect.top + deltaY;
+
+                widget.style.left = newX + 'px';
+                widget.style.top = newY + 'px';
+                widget.style.right = 'auto';
+
+                lastMoveX = e.clientX;
+                lastMoveY = e.clientY;
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // Initialize context with page content
+        if (!context.value.trim()) {
+            context.value = document.body.innerText.substring(0, 2000);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.code === 'KeyM' && !e.repeat && !isRecording) {
+                e.preventDefault();
+                voiceBtn.click();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.ctrlKey && e.code === 'KeyM' && isRecording) {
+                e.preventDefault();
+                voiceBtn.dispatchEvent(new Event('mouseup'));
+            }
+        });
+    </script>
+</body>
+</html>
